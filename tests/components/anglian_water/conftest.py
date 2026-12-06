@@ -7,14 +7,13 @@ from freezegun.api import FrozenDateTimeFactory
 from pyanglianwater.api import API
 from pyanglianwater.meter import SmartMeter
 import pytest
+from pytest_homeassistant.common import MockConfigEntry, async_load_json_object_fixture
 
 from homeassistant.components.anglian_water.const import CONF_ACCOUNT_NUMBER, DOMAIN
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 
 from .const import ACCESS_TOKEN, ACCOUNT_NUMBER, PASSWORD, USERNAME
-
-from tests.common import MockConfigEntry, async_load_json_object_fixture
 
 
 @pytest.fixture
@@ -40,9 +39,9 @@ def mock_smart_meter(freezer: FrozenDateTimeFactory) -> SmartMeter:
 
     meter = SmartMeter("TESTSN")
     meter.readings = [
-        {"read_at": "2024-06-01T12:00:00Z", "consumption": 10, "read": 10},
-        {"read_at": "2024-06-01T13:00:00Z", "consumption": 15, "read": 25},
-        {"read_at": "2024-06-01T14:00:00Z", "consumption": 25, "read": 50},
+        {"read_at": "2024-06-01T12:00:00", "consumption": 10, "read": 10},
+        {"read_at": "2024-06-01T13:00:00", "consumption": 15, "read": 25},
+        {"read_at": "2024-06-01T14:00:00", "consumption": 25, "read": 50},
     ]
     meter.yesterday_water_cost = 0.5
     meter.yesterday_sewerage_cost = 0.5
@@ -66,6 +65,7 @@ def mock_anglian_water_authenticator() -> Generator[MagicMock]:
         mock_instance.refresh_token = ACCESS_TOKEN
         mock_instance.send_login_request.return_value = None
         mock_instance.send_refresh_request.return_value = None
+        mock_instance.send_mfa_request.return_value = None
         yield mock_instance
 
 
@@ -105,6 +105,6 @@ def mock_setup_entry() -> Generator[AsyncMock]:
     """Override async_setup_entry."""
     with patch(
         "homeassistant.components.anglian_water.async_setup_entry",
-        return_value=True,
+        return_value=None,
     ) as mock_setup_entry:
         yield mock_setup_entry

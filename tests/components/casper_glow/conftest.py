@@ -1,10 +1,11 @@
 """Casper Glow session fixtures."""
 
-from collections.abc import Generator
+from collections.abc import Awaitable, Callable, Generator
 from unittest.mock import MagicMock, patch
 
 from pycasperglow import GlowState
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.casper_glow.const import DOMAIN
 from homeassistant.const import CONF_ADDRESS
@@ -12,8 +13,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import format_mac
 
 from . import CASPER_GLOW_DISCOVERY_INFO, setup_integration
-
-from tests.common import MockConfigEntry
 
 
 @pytest.fixture(autouse=True)
@@ -49,6 +48,23 @@ def mock_casper_glow() -> Generator[MagicMock]:
         mock_device.address = CASPER_GLOW_DISCOVERY_INFO.address
         mock_device.state = GlowState()
         yield mock_device
+
+
+@pytest.fixture
+def fire_callbacks(
+    hass: HomeAssistant,
+    mock_casper_glow: MagicMock,
+) -> Callable[[GlowState], Awaitable[None]]:
+    """Return a helper that fires all registered device callbacks with a given state."""
+
+    async def _fire(state: GlowState) -> None:
+        for cb in (
+            call[0][0] for call in mock_casper_glow.register_callback.call_args_list
+        ):
+            cb(state)
+        await hass.async_block_till_done()
+
+    return _fire
 
 
 @pytest.fixture

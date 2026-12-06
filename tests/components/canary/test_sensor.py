@@ -3,6 +3,8 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from pytest_homeassistant.common import async_fire_time_changed
+
 from homeassistant.components.canary.const import DOMAIN, MANUFACTURER
 from homeassistant.components.canary.sensor import (
     ATTR_AIR_QUALITY,
@@ -12,9 +14,9 @@ from homeassistant.components.canary.sensor import (
 )
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import (
-    ATTR_UNIT_OF_MEASUREMENT,
     PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityStateAttribute,
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
@@ -22,8 +24,6 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util.dt import utcnow
 
 from . import init_integration, mock_device, mock_location, mock_reading
-
-from tests.common import async_fire_time_changed
 
 
 async def test_sensors_pro(
@@ -47,24 +47,24 @@ async def test_sensors_pro(
     ]
 
     with patch("homeassistant.components.canary.PLATFORMS", ["sensor"]):
-        await init_integration(hass)
+        entry = await init_integration(hass)
 
     sensors = {
-        "home_dining_room_temperature": (
+        "dining_room_home_dining_room_temperature": (
             "20_temperature",
             "21.12",
             UnitOfTemperature.CELSIUS,
             SensorDeviceClass.TEMPERATURE,
             None,
         ),
-        "home_dining_room_humidity": (
+        "dining_room_home_dining_room_humidity": (
             "20_humidity",
             "50.46",
             PERCENTAGE,
             SensorDeviceClass.HUMIDITY,
             None,
         ),
-        "home_dining_room_air_quality": (
+        "dining_room_home_dining_room_air_quality": (
             "20_air_quality",
             "0.59",
             None,
@@ -82,10 +82,12 @@ async def test_sensors_pro(
 
         state = hass.states.get(f"sensor.{sensor_id}")
         assert state
-        assert state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) == data[2]
+        assert state.attributes.get(EntityStateAttribute.UNIT_OF_MEASUREMENT) == data[2]
         assert state.state == data[1]
 
-    device = device_registry.async_get_device(identifiers={(DOMAIN, "20")})
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, "20"), entry.entry_id
+    )
     assert device
     assert device.manufacturer == MANUFACTURER
     assert device.name == "Dining Room"
@@ -111,7 +113,7 @@ async def test_sensors_attributes_pro(hass: HomeAssistant, canary) -> None:
     with patch("homeassistant.components.canary.PLATFORMS", ["sensor"]):
         await init_integration(hass)
 
-    entity_id = "sensor.home_dining_room_air_quality"
+    entity_id = "sensor.dining_room_home_dining_room_air_quality"
     state1 = hass.states.get(entity_id)
     assert state1
     assert state1.state == "0.59"
@@ -168,17 +170,17 @@ async def test_sensors_flex(
     ]
 
     with patch("homeassistant.components.canary.PLATFORMS", ["sensor"]):
-        await init_integration(hass)
+        entry = await init_integration(hass)
 
     sensors = {
-        "home_dining_room_battery": (
+        "dining_room_home_dining_room_battery": (
             "20_battery",
             "70.46",
             PERCENTAGE,
             SensorDeviceClass.BATTERY,
             None,
         ),
-        "home_dining_room_wifi": (
+        "dining_room_home_dining_room_wifi": (
             "20_wifi",
             "-57.0",
             SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
@@ -196,10 +198,12 @@ async def test_sensors_flex(
 
         state = hass.states.get(f"sensor.{sensor_id}")
         assert state
-        assert state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) == data[2]
+        assert state.attributes.get(EntityStateAttribute.UNIT_OF_MEASUREMENT) == data[2]
         assert state.state == data[1]
 
-    device = device_registry.async_get_device(identifiers={(DOMAIN, "20")})
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, "20"), entry.entry_id
+    )
     assert device
     assert device.manufacturer == MANUFACTURER
     assert device.name == "Dining Room"

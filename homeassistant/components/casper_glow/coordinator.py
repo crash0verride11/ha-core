@@ -1,12 +1,10 @@
 """Coordinator for the Casper Glow integration."""
 
-from __future__ import annotations
-
 import logging
+from typing import override
 
-from bleak import BleakError
 from bluetooth_data_tools import monotonic_time_coarse
-from pycasperglow import CasperGlow
+from pycasperglow import CasperGlow, CasperGlowError
 
 from homeassistant.components.bluetooth import (
     BluetoothChange,
@@ -19,7 +17,7 @@ from homeassistant.components.bluetooth.active_update_coordinator import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
-from .const import STATE_POLL_INTERVAL
+from .const import SORTED_BRIGHTNESS_LEVELS, STATE_POLL_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,6 +49,15 @@ class CasperGlowCoordinator(ActiveBluetoothDataUpdateCoordinator[None]):
         )
         self.title = title
 
+        # The device API couples brightness and dimming time into a
+        # single command (set_brightness_and_dimming_time), so both
+        # values must be tracked here for cross-entity use.
+        self.last_brightness_pct: int = (
+            device.state.brightness_level
+            if device.state.brightness_level is not None
+            else SORTED_BRIGHTNESS_LEVELS[0]
+        )
+
     @callback
     def _needs_poll(
         self,
@@ -67,13 +74,14 @@ class CasperGlowCoordinator(ActiveBluetoothDataUpdateCoordinator[None]):
         """Poll device state."""
         await self.device.query_state()
 
+    @override
     async def _async_poll(self) -> None:
         """Poll the device and log availability changes."""
         assert self._last_service_info
 
         try:
             await self._async_poll_data(self._last_service_info)
-        except BleakError as exc:
+        except CasperGlowError as exc:
             if self.last_poll_successful:
                 _LOGGER.info("%s is unavailable: %s", self.title, exc)
                 self.last_poll_successful = False
@@ -93,6 +101,7 @@ class CasperGlowCoordinator(ActiveBluetoothDataUpdateCoordinator[None]):
         self._async_handle_bluetooth_poll()
 
     @callback
+    @override
     def _async_handle_bluetooth_event(
         self,
         service_info: BluetoothServiceInfoBleak,

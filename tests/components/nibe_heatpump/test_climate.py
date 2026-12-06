@@ -15,16 +15,12 @@ import pytest
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.climate import (
-    ATTR_HVAC_MODE,
-    ATTR_TARGET_TEMP_HIGH,
-    ATTR_TARGET_TEMP_LOW,
-    ATTR_TEMPERATURE,
     DOMAIN as CLIMATE_DOMAIN,
-    SERVICE_SET_HVAC_MODE,
-    SERVICE_SET_TEMPERATURE,
+    ClimateService,
+    ClimateServiceArgument,
     HVACMode,
 )
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 
@@ -61,9 +57,9 @@ def _setup_climate_group(
 @pytest.mark.parametrize(
     ("model", "climate_id", "entity_id"),
     [
-        (Model.S320, "s1", "climate.climate_system_s1"),
-        (Model.F1155, "s2", "climate.climate_system_s2"),
-        (Model.F730, "s1", "climate.climate_system_s1"),
+        (Model.S320, "s1", "climate.s320_climate_system_s1"),
+        (Model.F1155, "s2", "climate.f1155_climate_system_s2"),
+        (Model.F730, "s1", "climate.f730_climate_system_s1"),
     ],
 )
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -109,8 +105,8 @@ async def test_basic(
 @pytest.mark.parametrize(
     ("model", "climate_id", "entity_id"),
     [
-        (Model.F1155, "s2", "climate.climate_system_s2"),
-        (Model.F1155, "s3", "climate.climate_system_s3"),
+        (Model.F1155, "s2", "climate.f1155_climate_system_s2"),
+        (Model.F1155, "s3", "climate.f1155_climate_system_s3"),
     ],
 )
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -137,8 +133,8 @@ async def test_active_accessory(
 @pytest.mark.parametrize(
     ("model", "climate_id", "entity_id"),
     [
-        (Model.S320, "s1", "climate.climate_system_s1"),
-        (Model.F1155, "s2", "climate.climate_system_s2"),
+        (Model.S320, "s1", "climate.s320_climate_system_s1"),
+        (Model.F1155, "s2", "climate.f1155_climate_system_s2"),
     ],
 )
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -165,11 +161,11 @@ async def test_set_temperature_supported_cooling(
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_TEMPERATURE,
+        ClimateService.SET_TEMPERATURE,
         {
-            ATTR_ENTITY_ID: entity_id,
-            ATTR_TEMPERATURE: 22,
-            ATTR_HVAC_MODE: HVACMode.HEAT,
+            TargetKey.ENTITY_ID: entity_id,
+            ClimateServiceArgument.TEMPERATURE: 22,
+            ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT,
         },
         blocking=True,
     )
@@ -182,11 +178,11 @@ async def test_set_temperature_supported_cooling(
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_TEMPERATURE,
+        ClimateService.SET_TEMPERATURE,
         {
-            ATTR_ENTITY_ID: entity_id,
-            ATTR_TEMPERATURE: 22,
-            ATTR_HVAC_MODE: HVACMode.COOL,
+            TargetKey.ENTITY_ID: entity_id,
+            ClimateServiceArgument.TEMPERATURE: 22,
+            ClimateServiceArgument.HVAC_MODE: HVACMode.COOL,
         },
         blocking=True,
     )
@@ -200,21 +196,21 @@ async def test_set_temperature_supported_cooling(
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_TEMPERATURE,
+            ClimateService.SET_TEMPERATURE,
             {
-                ATTR_ENTITY_ID: entity_id,
-                ATTR_TEMPERATURE: 22,
+                TargetKey.ENTITY_ID: entity_id,
+                ClimateServiceArgument.TEMPERATURE: 22,
             },
             blocking=True,
         )
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_TEMPERATURE,
+        ClimateService.SET_TEMPERATURE,
         {
-            ATTR_ENTITY_ID: entity_id,
-            ATTR_TARGET_TEMP_HIGH: 30,
-            ATTR_TARGET_TEMP_LOW: 22,
+            TargetKey.ENTITY_ID: entity_id,
+            ClimateServiceArgument.TARGET_TEMP_HIGH: 30,
+            ClimateServiceArgument.TARGET_TEMP_LOW: 22,
         },
         blocking=True,
     )
@@ -231,7 +227,7 @@ async def test_set_temperature_supported_cooling(
 @pytest.mark.parametrize(
     ("model", "climate_id", "entity_id"),
     [
-        (Model.F730, "s1", "climate.climate_system_s1"),
+        (Model.F730, "s1", "climate.f730_climate_system_s1"),
     ],
 )
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -256,11 +252,11 @@ async def test_set_temperature_unsupported_cooling(
     # Set temperature to heat
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_TEMPERATURE,
+        ClimateService.SET_TEMPERATURE,
         {
-            ATTR_ENTITY_ID: entity_id,
-            ATTR_TEMPERATURE: 22,
-            ATTR_HVAC_MODE: HVACMode.HEAT,
+            TargetKey.ENTITY_ID: entity_id,
+            ClimateServiceArgument.TEMPERATURE: 22,
+            ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT,
         },
         blocking=True,
     )
@@ -273,11 +269,11 @@ async def test_set_temperature_unsupported_cooling(
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_TEMPERATURE,
+            ClimateService.SET_TEMPERATURE,
             {
-                ATTR_ENTITY_ID: entity_id,
-                ATTR_TEMPERATURE: 22,
-                ATTR_HVAC_MODE: HVACMode.COOL,
+                TargetKey.ENTITY_ID: entity_id,
+                ClimateServiceArgument.TEMPERATURE: 22,
+                ClimateServiceArgument.HVAC_MODE: HVACMode.COOL,
             },
             blocking=True,
         )
@@ -295,8 +291,8 @@ async def test_set_temperature_unsupported_cooling(
 @pytest.mark.parametrize(
     ("model", "climate_id", "entity_id"),
     [
-        (Model.S320, "s1", "climate.climate_system_s1"),
-        (Model.F1155, "s2", "climate.climate_system_s2"),
+        (Model.S320, "s1", "climate.s320_climate_system_s1"),
+        (Model.F1155, "s2", "climate.f1155_climate_system_s2"),
     ],
 )
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -325,10 +321,10 @@ async def test_set_hvac_mode(
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_HVAC_MODE,
+        ClimateService.SET_HVAC_MODE,
         {
-            ATTR_ENTITY_ID: entity_id,
-            ATTR_HVAC_MODE: hvac_mode,
+            TargetKey.ENTITY_ID: entity_id,
+            ClimateServiceArgument.HVAC_MODE: hvac_mode,
         },
         blocking=True,
     )
@@ -343,9 +339,9 @@ async def test_set_hvac_mode(
 @pytest.mark.parametrize(
     ("model", "climate_id", "entity_id", "unsupported_mode"),
     [
-        (Model.S320, "s1", "climate.climate_system_s1", HVACMode.DRY),
-        (Model.F1155, "s2", "climate.climate_system_s2", HVACMode.DRY),
-        (Model.F730, "s1", "climate.climate_system_s1", HVACMode.COOL),
+        (Model.S320, "s1", "climate.s320_climate_system_s1", HVACMode.DRY),
+        (Model.F1155, "s2", "climate.f1155_climate_system_s2", HVACMode.DRY),
+        (Model.F730, "s1", "climate.f730_climate_system_s1", HVACMode.COOL),
     ],
 )
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -365,10 +361,10 @@ async def test_set_invalid_hvac_mode(
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_HVAC_MODE,
+            ClimateService.SET_HVAC_MODE,
             {
-                ATTR_ENTITY_ID: entity_id,
-                ATTR_HVAC_MODE: unsupported_mode,
+                TargetKey.ENTITY_ID: entity_id,
+                ClimateServiceArgument.HVAC_MODE: unsupported_mode,
             },
             blocking=True,
         )

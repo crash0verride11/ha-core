@@ -58,7 +58,7 @@ send_message:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -82,6 +82,7 @@ send_chat_action:
           multiple: true
           reorder: true
     chat_action:
+      required: true
       selector:
         select:
           options:
@@ -101,7 +102,7 @@ send_chat_action:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -195,7 +196,99 @@ send_photo:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
+      collapsed: true
+      fields:
+        config_entry_id:
+          selector:
+            config_entry:
+              integration: telegram_bot
+        chat_id:
+          example: "[12345, 67890] or 12345"
+          selector:
+            text:
+              multiple: true
+
+send_media_group:
+  fields:
+    entity_id:
+      selector:
+        entity:
+          filter:
+            domain: notify
+            integration: telegram_bot
+          multiple: true
+          reorder: true
+    media:
+      required: true
+      selector:
+        object:
+          multiple: true
+          label_field: url
+          description_field: caption
+          translation_key: "media"
+          fields:
+            media_type:
+              selector:
+                select:
+                  options:
+                    - "audio"
+                    - "document"
+                    - "photo"
+                    - "video"
+                  translation_key: "media_type"
+            caption:
+              selector:
+                text:
+            url:
+              selector:
+                text:
+                  type: url
+            verify_ssl:
+              selector:
+                boolean:
+            authentication:
+              selector:
+                select:
+                  options:
+                    - "basic"
+                    - "digest"
+                    - "bearer_token"
+                  translation_key: "authentication"
+            username:
+              selector:
+                text:
+            password:
+              selector:
+                text:
+                  type: password
+            file:
+              selector:
+                text:
+    parse_mode:
+      selector:
+        select:
+          options:
+            - "html"
+            - "markdown"
+            - "markdownv2"
+            - "plain_text"
+          translation_key: "parse_mode"
+    disable_notification:
+      selector:
+        boolean:
+    protect_content:
+      selector:
+        boolean:
+    reply_to_message_id:
+      selector:
+        number:
+          mode: box
+    message_thread_id:
+      selector:
+        number:
+          mode: box
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -280,7 +373,7 @@ send_sticker:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -374,7 +467,7 @@ send_animation:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -468,7 +561,7 @@ send_video:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -553,7 +646,7 @@ send_voice:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -647,7 +740,7 @@ send_document:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -712,7 +805,7 @@ send_location:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -769,7 +862,7 @@ send_poll:
       selector:
         number:
           mode: box
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -796,6 +889,7 @@ edit_message:
       selector:
         text:
     message:
+      required: true
       example: The garage door has been open for 10 minutes.
       selector:
         text:
@@ -821,7 +915,7 @@ edit_message:
         ["Text button2", "/button2"]], [["Text button3", "/button3"]]]'
       selector:
         object:
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -848,6 +942,7 @@ edit_message_media:
       selector:
         text:
     media_type:
+      required: true
       selector:
         select:
           options:
@@ -899,7 +994,7 @@ edit_message_media:
         ["Text button2", "/button2"]], [["Text button3", "/button3"]]]'
       selector:
         object:
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -936,7 +1031,7 @@ edit_caption:
         ["Text button2", "/button2"]], [["Text button3", "/button3"]]]'
       selector:
         object:
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -969,7 +1064,7 @@ edit_replymarkup:
         ["Text button2", "/button2"]], [["Text button3", "/button3"]]]'
       selector:
         object:
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -1016,7 +1111,7 @@ delete_message:
       example: "{{ trigger.event.data.message.message_id }}"
       selector:
         text:
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -1037,7 +1132,7 @@ leave_chat:
           filter:
             domain: notify
             integration: telegram_bot
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -1072,7 +1167,7 @@ set_message_reaction:
       required: false
       selector:
         boolean:
-    advanced:
+    additional_fields:
       collapsed: true
       fields:
         config_entry_id:
@@ -1106,3 +1201,50 @@ download_file:
       example: "my_downloaded_file"
       selector:
         text:
+
+send_message_draft:
+  fields:
+    entity_id:
+      selector:
+        entity:
+          filter:
+            domain: notify
+            integration: telegram_bot
+          multiple: true
+          reorder: true
+    message_thread_id:
+      selector:
+        number:
+          mode: box
+    draft_id:
+      required: true
+      selector:
+        number:
+          mode: box
+          min: 1
+    message:
+      example: The garage door has been o
+      required: true
+      selector:
+        text:
+    parse_mode:
+      selector:
+        select:
+          options:
+            - "html"
+            - "markdown"
+            - "markdownv2"
+            - "plain_text"
+          translation_key: "parse_mode"
+    additional_fields:
+      collapsed: true
+      fields:
+        config_entry_id:
+          selector:
+            config_entry:
+              integration: telegram_bot
+        chat_id:
+          example: "[12345, 67890] or 12345"
+          selector:
+            text:
+              multiple: true

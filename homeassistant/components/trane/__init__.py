@@ -1,7 +1,5 @@
 """Integration for Trane Local thermostats."""
 
-from __future__ import annotations
-
 from steamloop import (
     AuthenticationError,
     SteamloopConnectionError,
@@ -10,7 +8,7 @@ from steamloop import (
 
 from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 
 from .const import CONF_SECRET_KEY, DOMAIN, MANUFACTURER
@@ -19,7 +17,7 @@ from .types import TraneConfigEntry
 PLATFORMS = [Platform.CLIMATE, Platform.SWITCH]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: TraneConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: TraneConfigEntry) -> None:
     """Set up Trane Local from a config entry."""
     conn = ThermostatConnection(
         entry.data[CONF_HOST],
@@ -37,7 +35,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TraneConfigEntry) -> boo
         ) from err
     except AuthenticationError as err:
         await conn.disconnect()
-        raise ConfigEntryAuthFailed(
+        raise ConfigEntryError(
             translation_domain=DOMAIN,
             translation_key="authentication_failed",
         ) from err
@@ -55,11 +53,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: TraneConfigEntry) -> boo
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: TraneConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: TraneConfigEntry) -> None:
     """Unload a Trane Local config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    await entry.runtime_data.disconnect()
-    return unload_ok
+    try:
+        await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+    finally:
+        await entry.runtime_data.disconnect()

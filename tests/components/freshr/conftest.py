@@ -5,12 +5,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from pyfreshr.models import DeviceReadings, DeviceSummary
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.freshr.const import DOMAIN
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
-
-from tests.common import MockConfigEntry
 
 DEVICE_ID = "SN001"
 
@@ -28,7 +27,7 @@ MOCK_DEVICE_CURRENT = DeviceReadings(
 def mock_setup_entry() -> Generator[AsyncMock]:
     """Override async_setup_entry."""
     with patch(
-        "homeassistant.components.freshr.async_setup_entry", return_value=True
+        "homeassistant.components.freshr.async_setup_entry", return_value=None
     ) as mock_setup_entry:
         yield mock_setup_entry
 
@@ -40,6 +39,7 @@ def mock_config_entry() -> MockConfigEntry:
         domain=DOMAIN,
         data={CONF_USERNAME: "test-user", CONF_PASSWORD: "test-pass"},
         unique_id="test-user",
+        entry_id="01JKRA6QKPBE00ZZ9BKWDB3CTB",
     )
 
 

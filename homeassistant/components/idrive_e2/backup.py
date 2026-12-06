@@ -5,7 +5,7 @@ import functools
 import json
 import logging
 from time import time
-from typing import Any, cast
+from typing import Any, cast, override
 
 from aiobotocore.client import AioBaseClient as S3Client
 from botocore.exceptions import BotoCoreError
@@ -19,12 +19,15 @@ from homeassistant.components.backup import (
     suggested_filename,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util.async_iterator import ResourceChunkIterator
 
 from . import IDriveE2ConfigEntry
 from .const import CONF_BUCKET, DATA_BACKUP_AGENT_LISTENERS, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 CACHE_TTL = 300
+# Matches the default chunk size of aiobotocore's StreamingBody.iter_chunks
+DOWNLOAD_CHUNK_SIZE = 1024
 
 # S3 part size requirements: 5 MiB to 5 GiB per part
 # https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html
@@ -105,6 +108,7 @@ class IDriveE2BackupAgent(BackupAgent):
         self._cache_expiration = time()
 
     @handle_boto_errors
+    @override
     async def async_download_backup(
         self,
         backup_id: str,
@@ -121,8 +125,12 @@ class IDriveE2BackupAgent(BackupAgent):
         response = await cast(Any, self._client).get_object(
             Bucket=self._bucket, Key=tar_filename
         )
-        return response["Body"].iter_chunks()
+        body = response["Body"]
+        return ResourceChunkIterator(
+            functools.partial(body.read, DOWNLOAD_CHUNK_SIZE), close=body.close
+        )
 
+    @override
     async def async_upload_backup(
         self,
         *,
@@ -142,7 +150,7 @@ class IDriveE2BackupAgent(BackupAgent):
             if backup.size < MULTIPART_MIN_PART_SIZE_BYTES:
                 await self._upload_simple(tar_filename, open_stream)
             else:
-                await self._upload_multipart(tar_filename, open_stream)
+                await self._upload_multipart(tar_filename, open_stream, on_progress)
 
             # Upload the metadata file
             metadata_content = json.dumps(backup.as_dict())
@@ -183,11 +191,13 @@ class IDriveE2BackupAgent(BackupAgent):
         self,
         tar_filename: str,
         open_stream: Callable[[], Coroutine[Any, Any, AsyncIterator[bytes]]],
+        on_progress: OnProgressCallback,
     ) -> None:
         """Upload a large file using multipart upload.
 
         :param tar_filename: The target filename for the backup.
         :param open_stream: A function returning an async iterator that yields bytes.
+        :param on_progress: A callback to report the number of uploaded bytes.
         """
         _LOGGER.debug("Starting multipart upload for %s", tar_filename)
         multipart_upload = await cast(Any, self._client).create_multipart_upload(
@@ -200,6 +210,7 @@ class IDriveE2BackupAgent(BackupAgent):
             part_number = 1
             buffer = bytearray()  # bytes buffer to store the data
             offset = 0  # start index of unread data inside buffer
+            bytes_uploaded = 0
 
             stream = await open_stream()
             async for chunk in stream:
@@ -228,12 +239,16 @@ class IDriveE2BackupAgent(BackupAgent):
                             Body=part_data.tobytes(),
                         )
                         parts.append({"PartNumber": part_number, "ETag": part["ETag"]})
+                        bytes_uploaded += len(part_data)
+                        on_progress(bytes_uploaded=bytes_uploaded)
                         part_number += 1
                 finally:
                     view.release()
 
-                # Compact the buffer if the consumed offset has grown large enough. This
-                # avoids unnecessary memory copies when compacting after every part upload.
+                # Compact the buffer if the consumed offset has
+                # grown large enough. This avoids unnecessary
+                # memory copies when compacting after every
+                # part upload.
                 if offset and offset >= MULTIPART_MIN_PART_SIZE_BYTES:
                     buffer = bytearray(buffer[offset:])
                     offset = 0
@@ -256,6 +271,8 @@ class IDriveE2BackupAgent(BackupAgent):
                     Body=remaining_data.tobytes(),
                 )
                 parts.append({"PartNumber": part_number, "ETag": part["ETag"]})
+                bytes_uploaded += len(remaining_data)
+                on_progress(bytes_uploaded=bytes_uploaded)
 
             await cast(Any, self._client).complete_multipart_upload(
                 Bucket=self._bucket,
@@ -276,6 +293,7 @@ class IDriveE2BackupAgent(BackupAgent):
             raise
 
     @handle_boto_errors
+    @override
     async def async_delete_backup(
         self,
         backup_id: str,
@@ -303,12 +321,14 @@ class IDriveE2BackupAgent(BackupAgent):
         self._cache_expiration = time()
 
     @handle_boto_errors
+    @override
     async def async_list_backups(self, **kwargs: Any) -> list[AgentBackup]:
         """List backups."""
         backups = await self._list_backups()
         return list(backups.values())
 
     @handle_boto_errors
+    @override
     async def async_get_backup(
         self,
         backup_id: str,
